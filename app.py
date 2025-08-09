@@ -10,11 +10,22 @@ st.set_page_config(
     layout="wide",
 )
 
+st.markdown("""
+<style>
+/* Altera a cor de fundo e a cor do texto das seleções no multiselect */
+.stMultiSelect [data-baseweb="tag"] {
+  background-color: #1f77b4; /* Azul escuro, combine com o gráfico */
+  color: white;
+}
+</style>
+""", unsafe_allow_html=True)
+
 # --- Carregamento dos dados ---
 df = pd.read_csv("dadosfinais.csv")
 
 # --- Barra Lateral (Filtros) ---
 st.sidebar.header("🔍 Filtros")
+
 
 # Filtro de Ano
 anos_disponiveis = sorted(df['ano'].unique())
@@ -31,6 +42,7 @@ contratos_selecionados = st.sidebar.multiselect("Tipo de Contrato", contratos_di
 # Filtro por Tamanho da Empresa
 tamanhos_disponiveis = sorted(df['tamanho_empresa'].unique())
 tamanhos_selecionados = st.sidebar.multiselect("Tamanho da Empresa", tamanhos_disponiveis, default=tamanhos_disponiveis)
+
 
 # --- Filtragem do DataFrame ---
 # O dataframe principal é filtrado com base nas seleções feitas na barra lateral.
@@ -123,7 +135,7 @@ with col_graf4:
         grafico_paises = px.choropleth(media_ds_pais,
             locations='residencia_iso3',
             color='usd',
-            color_continuous_scale='rdylgn',
+            color_continuous_scale='Blues',
             title='Salário médio de Cientista de Dados por país',
             labels={'usd': 'Salário médio (USD)', 'residencia_iso3': 'País'})
         grafico_paises.update_layout(title_x=0.1)
@@ -131,6 +143,58 @@ with col_graf4:
     else:
         st.warning("Nenhum dado para exibir no gráfico de países.")
 
+# Terceira linha de gráficos (nova)
+# Cria duas colunas para os gráficos de "Top 10" e "Top 10 (menores)"
+col_graf5, col_graf6 = st.columns(2)
+
+with col_graf5:
+    if not df_filtrado.empty:
+        # Conta a quantidade de profissionais por cargo
+        proporcao_cargos = df_filtrado['cargo'].value_counts().reset_index()
+        proporcao_cargos.columns = ['cargo', 'quantidade']
+        
+        # Filtra para obter apenas os 10 cargos com mais profissionais
+        top_10_cargos = proporcao_cargos.nlargest(10, 'quantidade').sort_values(by='quantidade', ascending=True)
+        
+        # Cria o gráfico de barras com os 10 maiores
+        grafico_proporcao_cargos = px.bar(
+            top_10_cargos,
+            x='quantidade',
+            y='cargo',
+            orientation='h',
+            title='Top 10 cargos com mais profissionais',
+            labels={'quantidade': 'Número de Profissionais', 'cargo': ''},
+            color_discrete_sequence=['#1f77b4']
+        )
+        grafico_proporcao_cargos.update_layout(title_x=0.1, yaxis={'categoryorder':'total ascending'})
+        st.plotly_chart(grafico_proporcao_cargos, use_container_width=True)
+    else:
+        st.warning("Nenhum dado para exibir no gráfico dos 10 principais cargos.")
+
+with col_graf6:
+    if not df_filtrado.empty:
+        # Conta a quantidade de profissionais por cargo
+        proporcao_cargos = df_filtrado['cargo'].value_counts().reset_index()
+        proporcao_cargos.columns = ['cargo', 'quantidade']
+        
+        # Filtra para obter apenas os 10 cargos com menos profissionais
+        bottom_10_cargos = proporcao_cargos.nsmallest(10, 'quantidade').sort_values(by='quantidade', ascending=True)
+        
+        # Cria o gráfico de barras com os 10 menores
+        grafico_proporcao_cargos_min = px.bar(
+            bottom_10_cargos,
+            x='quantidade',
+            y='cargo',
+            orientation='h',
+            title='Top 10 cargos com menos profissionais',
+            labels={'quantidade': 'Número de Profissionais', 'cargo': ''},
+            color_discrete_sequence=['#1f77b4']
+        )
+        grafico_proporcao_cargos_min.update_layout(title_x=0.1, yaxis={'categoryorder':'total ascending'})
+        st.plotly_chart(grafico_proporcao_cargos_min, use_container_width=True)
+    else:
+        st.warning("Nenhum dado para exibir no gráfico dos 10 cargos com menos profissionais.")
+        
 # --- Tabela de Dados Detalhados ---
 st.subheader("Dados Detalhados")
 st.dataframe(df_filtrado)
